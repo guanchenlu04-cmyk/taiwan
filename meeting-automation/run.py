@@ -39,27 +39,36 @@ def yes(v):
 
 
 def members_for(body, members):
-    out = []
+    out, seen = [], set()
     for m in members:
         if not yes(m.get("Active", "yes")) or not m.get("Email"):
             continue
+        if m["Email"].lower() in seen:
+            continue
+        seen.add(m["Email"].lower())
         bodies = [b.strip().upper() for b in m.get("Bodies", "").replace(";", ",").split(",")]
         if body.upper() in bodies:
             out.append(m)
+        else:
+            seen.discard(m["Email"].lower())
     return out
 
 
+def read_text(name):
+    p = os.path.join(HERE, name)
+    return open(p, encoding="utf-8").read().strip() if os.path.exists(p) else ""
+
+
 def notice_html(rule, date, start_hm, end_hm):
-    agenda = f'<p>Agenda: <a href="{rule["AgendaLink"]}">{rule["AgendaLink"]}</a></p>' if rule.get("AgendaLink") else ""
+    """Agenda comes from agenda_<BODY>.txt (one item per line); signature from signature.txt."""
+    lines = [l.strip() for l in read_text(f"agenda_{rule['Body'].upper()}.txt").splitlines() if l.strip()]
+    agenda = ("<p><b>Agenda</b></p><ol>" + "".join(f"<li>{l}</li>" for l in lines) + "</ol>") if lines else ""
+    sig = "<br>".join(read_text("signature.txt").splitlines())
     return (
-        f"<p>Dear colleagues,</p>"
-        f"<p>This is a notice for the next meeting of the {rule['Title']}:</p>"
-        f"<p><b>Date:</b> {date.strftime('%A, %B %-d, %Y')}<br>"
-        f"<b>Time:</b> {start_hm} to {end_hm} ({rule['TimeZone']})<br>"
-        f"<b>Join:</b> use the Teams link in this invitation</p>{agenda}"
-        f"<p>You do not need a Tulane account to join. Click the link, then choose "
-        f"\"Continue on this browser\" or \"Open Teams\". If you have trouble, reply to this email.</p>"
-        f"<p>Thank you</p>"
+        f"<p>{rule['Title']}:</p>"
+        f"<p>Looking forward to seeing you at {start_hm} on {date.strftime('%A, %B %-d, %Y')} "
+        f"({rule['TimeZone']}). Join with the Teams link in this invitation; no Tulane account is needed.</p>"
+        f"{agenda}<p>Many thanks,<br>{sig}</p>"
     )
 
 

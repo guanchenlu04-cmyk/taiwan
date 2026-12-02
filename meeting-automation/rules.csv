@@ -1,0 +1,4 @@
+Title,Body,Weekday,WeekOfMonth,StartTime,DurationMin,TimeZone,AgendaLink,Active
+Advisory Board Meeting,AB,Tuesday,2,14:00,60,Central Standard Time,,yes
+Global Research Council Meeting,GRC,Wednesday,3,10:00,60,Central Standard Time,,yes
+Executive Committee Meeting,EC,Thursday,last,09:00,45,Central Standard Time,,yes

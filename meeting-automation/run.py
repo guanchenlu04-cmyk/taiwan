@@ -29,6 +29,14 @@ def nth_weekday(year, month, weekday, nth):
     return d
 
 
+def fmt(d, f):
+    """strftime that works on Windows too (no %-d / %-I)."""
+    f = f.replace("%-d", str(d.day))
+    if hasattr(d, "hour"):
+        f = f.replace("%-I", str(d.hour % 12 or 12))
+    return d.strftime(f)
+
+
 def read_csv(name):
     with open(os.path.join(HERE, name), newline="", encoding="utf-8-sig") as f:
         return [{k.strip(): (v or "").strip() for k, v in r.items()} for r in csv.DictReader(f)]
@@ -66,7 +74,7 @@ def notice_html(rule, date, start_hm, end_hm):
     sig = "<br>".join(read_text("signature.txt").splitlines())
     return (
         f"<p>{rule['Title']}:</p>"
-        f"<p>Looking forward to seeing you at {start_hm} on {date.strftime('%A, %B %-d, %Y')} "
+        f"<p>Looking forward to seeing you at {start_hm} on {fmt(date, '%A, %B %-d, %Y')} "
         f"({rule['TimeZone']}). Join with the Teams link in this invitation; no Tulane account is needed.</p>"
         f"{agenda}<p>Many thanks,<br>{sig}</p>"
     )
@@ -104,8 +112,8 @@ def send(item, token):
     r = item["rule"]
     fmt = "%Y-%m-%dT%H:%M:%S"
     ev = {
-        "subject": f"{r['Title']} - {item['date'].strftime('%b %-d, %Y')}",
-        "body": {"contentType": "HTML", "content": notice_html(r, item["date"], item["start"].strftime("%-I:%M %p"), item["end"].strftime("%-I:%M %p"))},
+        "subject": f"{r['Title']} - {fmt(item['date'], '%b %-d, %Y')}",
+        "body": {"contentType": "HTML", "content": notice_html(r, item["date"], fmt(item["start"], "%-I:%M %p"), fmt(item["end"], "%-I:%M %p"))},
         "start": {"dateTime": item["start"].strftime(fmt), "timeZone": r["TimeZone"]},
         "end": {"dateTime": item["end"].strftime(fmt), "timeZone": r["TimeZone"]},
         "attendees": [{"emailAddress": {"address": p["Email"], "name": p.get("Name", "")}, "type": "required"} for p in item["people"]],
@@ -146,7 +154,7 @@ def main():
     for it in items:
         key = f"{it['rule']['Body']}|{it['date']}"
         names = ", ".join(p["Email"] for p in it["people"]) or "(no members!)"
-        print(f"{it['rule']['Title']}: {it['date']:%a %b %-d} {it['start']:%H:%M}-{it['end']:%H:%M} -> {len(it['people'])} invitees: {names}")
+        print(f"{it['rule']['Title']}: {fmt(it['date'], '%a %b %-d')} {it['start']:%H:%M}-{it['end']:%H:%M} -> {len(it['people'])} invitees: {names}")
         if not a.send:
             continue
         if key in log:
